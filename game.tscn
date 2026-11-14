@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://elst0xn32iil"]
+
+[ext_resource type="PackedScene" uid="uid://4pqund3nukl7" path="res://node_2d.tscn" id="1_80nbo"]
+
+[node name="Game" type="Node2D" unique_id=74227158]
+
+[node name="player" parent="." unique_id=2132773496 instance=ExtResource("1_80nbo")]
+position = Vector2(5892, 5172)
+scale = Vector2(105.49995, 125.9298)
+
+[node name="Camera2D" type="Camera2D" parent="player" unique_id=1109960644]
+position = Vector2(-148.27495, -57.802048)
+scale = Vector2(375522000000, -42933920000000)
+anchor_mode = 0
+zoom = Vector2(0.05, 0.05)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=703626224]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=1364679794]
+position = Vector2(3786, -517)

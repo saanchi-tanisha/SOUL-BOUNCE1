@@ -1,5 +1,8 @@
 **Soul Bounce** is a browser-based Godot Engine game featuring customized character accessories, distinct thematic audio-visuals for souls and reapers, and a high-performance WebAssembly runtime.
 
+## Try it here: https://saanchi-tanisha.itch.io/soul-bounce
+
+
 ## Table of Contents
 * [Features](#features)
 * [Project Structure](#project-structure)
@@ -27,29 +30,6 @@ To run the game locally, you need a modern web browser (Chrome, Firefox, Safari,
 Local Development
 Clone or download this project folder to your local machine.
 
-Start a local HTTP server in the directory. For example, using Python:
 
-Bash
-python3 -m http.server 8000
-Open your web browser and go to:
 
-Plaintext
-http://localhost:8000/SOUL%20BOUNCE.html
-Configuration
-Engine settings and resource paths can be fine-tuned inside the GODOT_CONFIG object located in SOUL BOUNCE.html:
 
-JavaScript
-const GODOT_CONFIG = {
-    "args": [],
-    "canvasResizePolicy": 2,
-    "emscriptenPoolSize": 8,
-    "ensureCrossOriginIsolationHeaders": true,
-    "executable": "SOUL BOUNCE",
-    "fileSizes": { 
-        "SOUL BOUNCE.pck": 6398572, 
-        "SOUL BOUNCE.wasm": 37902138 
-    },
-    "focusCanvas": true,
-    "gdextensionLibs": [],
-    "godotPoolSize": 4
-};# SOUL-BOUNCE1

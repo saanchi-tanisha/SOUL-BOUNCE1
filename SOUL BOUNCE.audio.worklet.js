@@ -117,10 +117,10 @@ class GodotProcessor extends AudioWorkletProcessor {
 
 	process(inputs, outputs, parameters) {
 		if (!this.running) {
-			return false; // Stop processing.
+			return false; 
 		}
 		if (this.output === null) {
-			return true; // Not ready yet, keep processing.
+			return true; 
 		}
 		const process_input = GodotProcessor.array_has_data(inputs);
 		if (process_input) {
@@ -136,7 +136,7 @@ class GodotProcessor extends AudioWorkletProcessor {
 				GodotProcessor.write_input(this.input_buffer, input);
 				this.input.write(this.input_buffer);
 			} else {
-				// this.port.postMessage('Input buffer is full! Skipping input frame.'); // Uncomment this line to debug input buffer.
+				
 			}
 		}
 		const process_output = GodotProcessor.array_has_data(outputs);
@@ -153,7 +153,7 @@ class GodotProcessor extends AudioWorkletProcessor {
 					this.port.postMessage({ 'cmd': 'read', 'data': chunk });
 				}
 			} else {
-				// this.port.postMessage('Output buffer has not enough frames! Skipping output frame.'); // Uncomment this line to debug output buffer.
+				
 			}
 		}
 		this.process_notify();

@@ -6,7 +6,6 @@ class RingBuffer {
 		this.rpos = 0;
 		this.wpos = 0;
 	}
-
 	data_left() {
 		return this.threads ? Atomics.load(this.avail, 0) : this.avail;
 	}

@@ -1,7 +1,7 @@
 # SOUL BOUNCE
 
-![Soul Bounce cover](<img width="630" height="500" alt="Soul_Bounce_cover_630x500" src="https://github.com/user-attachments/assets/078f059b-c7c5-4442-87ed-16d0ec2500a0" />
-)
+
+<img width="1260" height="1000" alt="Soul_Bounce_cover_1260x1000" src="https://github.com/user-attachments/assets/06122b95-bfa7-4126-9011-67c3918e2fd0" />
 
 **Escape Hell. Stomp imps. Fall in the abyss and bounce right back.**
  Theme: **BOUNCE BACK**.

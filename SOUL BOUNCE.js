@@ -2,84 +2,40 @@ var Godot=(()=>{var _scriptName=globalThis.document?.currentScript?.src;return a
 ;return moduleRtn}})();if(typeof exports==="object"&&typeof module==="object"){module.exports=Godot;module.exports.default=Godot}else if(typeof define==="function"&&define["amd"])define([],()=>Godot);
 
 const Features = {
-	/**
-	 * Check whether WebGL is available. Optionally, specify a particular version of WebGL to check for.
-	 *
-	 * @param {number=} [majorVersion=1] The major WebGL version to check for.
-	 * @returns {boolean} If the given major version of WebGL is available.
-	 * @function Engine.isWebGLAvailable
-	 */
+	
 	isWebGLAvailable: function (majorVersion = 1) {
 		try {
 			return !!document.createElement('canvas').getContext(['webgl', 'webgl2'][majorVersion - 1]);
-		} catch (e) { /* Not available */ }
+		} catch (e) 
 		return false;
 	},
 
-	/**
-	 * Check whether the Fetch API available and supports streaming responses.
-	 *
-	 * @returns {boolean} If the Fetch API is available and supports streaming responses.
-	 * @function Engine.isFetchAvailable
-	 */
+	
 	isFetchAvailable: function () {
 		return 'fetch' in window && 'Response' in window && 'body' in window.Response.prototype;
 	},
 
-	/**
-	 * Check whether the engine is running in a Secure Context.
-	 *
-	 * @returns {boolean} If the engine is running in a Secure Context.
-	 * @function Engine.isSecureContext
-	 */
 	isSecureContext: function () {
 		return window['isSecureContext'] === true;
 	},
 
-	/**
-	 * Check whether the engine is cross origin isolated.
-	 * This value is dependent on Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy headers sent by the server.
-	 *
-	 * @returns {boolean} If the engine is running in a Secure Context.
-	 * @function Engine.isSecureContext
-	 */
 	isCrossOriginIsolated: function () {
 		return window['crossOriginIsolated'] === true;
 	},
 
-	/**
-	 * Check whether SharedBufferArray is available.
-	 *
-	 * Most browsers require the page to be running in a secure context, and the
-	 * the server to provide specific CORS headers for SharedArrayBuffer to be available.
-	 *
-	 * @returns {boolean} If SharedArrayBuffer is available.
-	 * @function Engine.isSharedArrayBufferAvailable
-	 */
 	isSharedArrayBufferAvailable: function () {
 		return 'SharedArrayBuffer' in window;
 	},
 
-	/**
-	 * Check whether the AudioContext supports AudioWorkletNodes.
-	 *
-	 * @returns {boolean} If AudioWorkletNode is available.
-	 * @function Engine.isAudioWorkletAvailable
-	 */
+
 	isAudioWorkletAvailable: function () {
 		return 'AudioContext' in window && 'audioWorklet' in AudioContext.prototype;
 	},
 
-	/**
-	 * Return an array of missing required features (as string).
-	 *
-	 * @returns {Array<string>} A list of human-readable missing features.
-	 * @function Engine.getMissingFeatures
-	 * @param {{threads: (boolean|undefined)}} supportedFeatures
-	 */
+
 	getMissingFeatures: function (supportedFeatures = {}) {
 		const {
-			// Quotes are needed for the Closure compiler.
+		
 			'threads': supportsThreads = true,
 		} = supportedFeatures;
 
@@ -103,12 +59,11 @@ const Features = {
 			}
 		}
 
-		// Audio is normally optional since we have a dummy fallback.
 		return missing;
 	},
 };
 
-const Preloader = /** @constructor */ function () { // eslint-disable-line no-unused-vars
+const Preloader = function () { 
 	function getTrackedResponse(response, load_status) {
 		function onloadprogress(reader, controller) {
 			return reader.read().then(function (result) {
@@ -242,265 +197,66 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 	};
 };
 
-/**
- * An object used to configure the Engine instance based on godot export options, and to override those in custom HTML
- * templates if needed.
- *
- * @header Engine configuration
- * @summary The Engine configuration object. This is just a typedef, create it like a regular object, e.g.:
- *
- * ``const MyConfig = { executable: 'godot', unloadAfterInit: false }``
- *
- * @typedef {Object} EngineConfig
+def {Object} EngineConfig
  */
-const EngineConfig = {}; // eslint-disable-line no-unused-vars
-
-/**
- * @struct
- * @constructor
- * @ignore
- */
-const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-vars
-	const cfg = /** @lends {InternalConfig.prototype} */ {
-		/**
-		 * Whether to unload the engine automatically after the instance is initialized.
-		 *
-		 * @memberof EngineConfig
-		 * @default
-		 * @type {boolean}
-		 */
+const EngineConfig = {}; 
+const InternalConfig = function (initConfig) { 
 		unloadAfterInit: true,
-		/**
-		 * The HTML DOM Canvas object to use.
-		 *
-		 * By default, the first canvas element in the document will be used is none is specified.
-		 *
-		 * @memberof EngineConfig
-		 * @default
-		 * @type {?HTMLCanvasElement}
-		 */
+
 		canvas: null,
-		/**
-		 * The name of the WASM file without the extension. (Set by Godot Editor export process).
-		 *
-		 * @memberof EngineConfig
-		 * @default
-		 * @type {string}
-		 */
+		
 		executable: '',
-		/**
-		 * An alternative name for the game pck to load. The executable name is used otherwise.
-		 *
-		 * @memberof EngineConfig
-		 * @default
-		 * @type {?string}
-		 */
+
 		mainPack: null,
-		/**
-		 * Specify a language code to select the proper localization for the game.
-		 *
-		 * The browser locale will be used if none is specified. See complete list of
-		 * :ref:`supported locales <doc_locales>`.
-		 *
-		 * @memberof EngineConfig
-		 * @type {?string}
-		 * @default
-		 */
+		
 		locale: null,
-		/**
-		 * The canvas resize policy determines how the canvas should be resized by Godot.
-		 *
-		 * ``0`` means Godot won't do any resizing. This is useful if you want to control the canvas size from
-		 * javascript code in your template.
-		 *
-		 * ``1`` means Godot will resize the canvas on start, and when changing window size via engine functions.
-		 *
-		 * ``2`` means Godot will adapt the canvas size to match the whole browser window.
-		 *
-		 * @memberof EngineConfig
-		 * @type {number}
-		 * @default
-		 */
+
 		canvasResizePolicy: 2,
-		/**
-		 * The arguments to be passed as command line arguments on startup.
-		 *
-		 * See :ref:`command line tutorial <doc_command_line_tutorial>`.
-		 *
-		 * **Note**: :js:meth:`startGame <Engine.prototype.startGame>` will always add the ``--main-pack`` argument.
-		 *
-		 * @memberof EngineConfig
-		 * @type {Array<string>}
-		 * @default
-		 */
+
 		args: [],
-		/**
-		 * When enabled, the game canvas will automatically grab the focus when the engine starts.
-		 *
-		 * @memberof EngineConfig
-		 * @type {boolean}
-		 * @default
-		 */
+
 		focusCanvas: true,
-		/**
-		 * When enabled, this will turn on experimental virtual keyboard support on mobile.
-		 *
-		 * @memberof EngineConfig
-		 * @type {boolean}
-		 * @default
-		 */
 		experimentalVK: false,
-		/**
-		 * The progressive web app service worker to install.
-		 * @memberof EngineConfig
-		 * @default
-		 * @type {string}
-		 */
 		serviceWorker: '',
-		/**
-		 * @ignore
-		 * @type {Array.<string>}
-		 */
 		persistentPaths: ['/userfs'],
-		/**
-		 * @ignore
-		 * @type {boolean}
-		 */
 		persistentDrops: false,
-		/**
-		 * @ignore
-		 * @type {Array.<string>}
-		 */
 		gdextensionLibs: [],
-		/**
-		 * @ignore
-		 * @type {Array.<string>}
-		 */
 		fileSizes: [],
-		/**
-		 * @ignore
-		 * @type {number}
-		 */
 		emscriptenPoolSize: 8,
-		/**
-		 * @ignore
-		 * @type {number}
-		 */
 		godotPoolSize: 4,
-		/**
-		 * A callback function for handling Godot's ``OS.execute`` calls.
-		 *
-		 * This is for example used in the Web Editor template to switch between project manager and editor, and for running the game.
-		 *
-		 * @callback EngineConfig.onExecute
-		 * @param {string} path The path that Godot's wants executed.
-		 * @param {Array.<string>} args The arguments of the "command" to execute.
-		 */
-		/**
-		 * @ignore
-		 * @type {?function(string, Array.<string>)}
-		 */
 		onExecute: null,
-		/**
-		 * A callback function for being notified when the Godot instance quits.
-		 *
-		 * **Note**: This function will not be called if the engine crashes or become unresponsive.
-		 *
-		 * @callback EngineConfig.onExit
-		 * @param {number} status_code The status code returned by Godot on exit.
-		 */
-		/**
-		 * @ignore
-		 * @type {?function(number)}
-		 */
+	
 		onExit: null,
-		/**
-		 * A callback function for displaying download progress.
-		 *
-		 * The function is called once per frame while downloading files, so the usage of ``requestAnimationFrame()``
-		 * is not necessary.
-		 *
-		 * If the callback function receives a total amount of bytes as 0, this means that it is impossible to calculate.
-		 * Possible reasons include:
-		 *
-		 * -  Files are delivered with server-side chunked compression
-		 * -  Files are delivered with server-side compression on Chromium
-		 * -  Not all file downloads have started yet (usually on servers without multi-threading)
-		 *
-		 * @callback EngineConfig.onProgress
-		 * @param {number} current The current amount of downloaded bytes so far.
-		 * @param {number} total The total amount of bytes to be downloaded.
-		 */
-		/**
-		 * @ignore
-		 * @type {?function(number, number)}
-		 */
+	
 		onProgress: null,
-		/**
-		 * A callback function for handling the standard output stream. This method should usually only be used in debug pages.
-		 *
-		 * By default, ``console.log()`` is used.
-		 *
-		 * @callback EngineConfig.onPrint
-		 * @param {...*} [var_args] A variadic number of arguments to be printed.
-		 */
-		/**
-		 * @ignore
-		 * @type {?function(...*)}
-		 */
 		onPrint: function () {
-			console.log.apply(console, Array.from(arguments)); // eslint-disable-line no-console
+			console.log.apply(console, Array.from(arguments)); 
 		},
-		/**
-		 * A callback function for handling the standard error stream. This method should usually only be used in debug pages.
-		 *
-		 * By default, ``console.error()`` is used.
-		 *
-		 * @callback EngineConfig.onPrintError
-		 * @param {...*} [var_args] A variadic number of arguments to be printed as errors.
-		*/
-		/**
-		 * @ignore
-		 * @type {?function(...*)}
-		 */
+		
 		onPrintError: function (var_args) {
-			console.error.apply(console, Array.from(arguments)); // eslint-disable-line no-console
+			console.error.apply(console, Array.from(arguments)); 
 		},
 	};
 
-	/**
-	 * @ignore
-	 * @struct
-	 * @constructor
-	 * @param {EngineConfig} opts
-	 */
 	function Config(opts) {
 		this.update(opts);
 	}
 
 	Config.prototype = cfg;
-
-	/**
-	 * @ignore
-	 * @param {EngineConfig} opts
-	 */
 	Config.prototype.update = function (opts) {
 		const config = opts || {};
-		// NOTE: We must explicitly pass the default, accessing it via
-		// the key will fail due to closure compiler renames.
 		function parse(key, def) {
 			if (typeof (config[key]) === 'undefined') {
 				return def;
 			}
 			return config[key];
 		}
-		// Module config
 		this.unloadAfterInit = parse('unloadAfterInit', this.unloadAfterInit);
 		this.onPrintError = parse('onPrintError', this.onPrintError);
 		this.onPrint = parse('onPrint', this.onPrint);
 		this.onProgress = parse('onProgress', this.onProgress);
 
-		// Godot config
+		
 		this.canvas = parse('canvas', this.canvas);
 		this.executable = parse('executable', this.executable);
 		this.mainPack = parse('mainPack', this.mainPack);
@@ -519,12 +275,6 @@ const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-
 		this.onExecute = parse('onExecute', this.onExecute);
 		this.onExit = parse('onExit', this.onExit);
 	};
-
-	/**
-	 * @ignore
-	 * @param {string} loadPath
-	 * @param {Response} response
-	 */
 	Config.prototype.getModuleConfig = function (loadPath, response) {
 		let r = response;
 		const gdext = this.gdextensionLibs;
@@ -570,28 +320,21 @@ const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-
 		};
 	};
 
-	/**
-	 * @ignore
-	 * @param {function()} cleanup
-	 */
 	Config.prototype.getGodotConfig = function (cleanup) {
-		// Try to find a canvas
 		if (!(this.canvas instanceof HTMLCanvasElement)) {
 			const nodes = document.getElementsByTagName('canvas');
 			if (nodes.length && nodes[0] instanceof HTMLCanvasElement) {
 				const first = nodes[0];
-				this.canvas = /** @type {!HTMLCanvasElement} */ (first);
+				this.canvas = (first);
 			}
 			if (!this.canvas) {
 				throw new Error('No canvas found in page');
 			}
 		}
-		// Canvas can grab focus on click, or key events won't work.
 		if (this.canvas.tabIndex < 0) {
 			this.canvas.tabIndex = 0;
 		}
 
-		// Browser locale, or custom one if defined.
 		let locale = this.locale;
 		if (!locale) {
 			locale = navigator.languages ? navigator.languages[0] : navigator.language;
@@ -600,7 +343,6 @@ const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-
 		locale = locale.replace('-', '_');
 		const onExit = this.onExit;
 
-		// Godot configuration.
 		return {
 			'canvas': this.canvas,
 			'canvasResizePolicy': this.canvasResizePolicy,
@@ -611,7 +353,7 @@ const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-
 			'focusCanvas': this.focusCanvas,
 			'onExecute': this.onExecute,
 			'onExit': function (p_code) {
-				cleanup(); // We always need to call the cleanup callback to free memory.
+				cleanup(); 
 				if (typeof (onExit) === 'function') {
 					onExit(p_code);
 				}
@@ -620,36 +362,17 @@ const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-
 	};
 	return new Config(initConfig);
 };
-
-/**
- * Projects exported for the Web expose the :js:class:`Engine` class to the JavaScript environment, that allows
- * fine control over the engine's start-up process.
- *
- * This API is built in an asynchronous manner and requires basic understanding
- * of `Promises <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises>`__.
- *
- * @module Engine
- * @header Web export JavaScript reference
- */
 const Engine = (function () {
 	const preloader = new Preloader();
 
 	let loadPromise = null;
 	let loadPath = '';
 	let initPromise = null;
-
-	/**
-	 * @classdesc The ``Engine`` class provides methods for loading and starting exported projects on the Web. For default export
-	 * settings, this is already part of the exported HTML page. To understand practical use of the ``Engine`` class,
-	 * see :ref:`Custom HTML page for Web export <doc_customizing_html5_shell>`.
-	 *
-	 * @description Create a new Engine instance with the given configuration.
-	 *
 	 * @global
 	 * @constructor
 	 * @param {EngineConfig} initConfig The initial config for this instance.
 	 */
-	function Engine(initConfig) { // eslint-disable-line no-shadow
+	function Engine(initConfig) {
 		this.config = new InternalConfig(initConfig);
 		this.rtenv = null;
 	}

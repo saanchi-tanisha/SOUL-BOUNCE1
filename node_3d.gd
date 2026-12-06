@@ -65,9 +65,6 @@ var textures := {}
 var sfx := {}
 var music: AudioStreamPlayer
 
-
-# ---------------------------------------------------------------- setup
-
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	if ResourceLoader.exists("res://art/font.ttf"):
@@ -114,9 +111,6 @@ func _make_player(n: String, fallback: AudioStream = null) -> AudioStreamPlayer:
 func play(n: String) -> void:
 	if sfx.has(n) and sfx[n].stream:
 		sfx[n].play()
-
-
-# ---------------------------------------------------------------- audio synth
 
 func _wav(data: PackedFloat32Array, looped := false) -> AudioStreamWAV:
 	var bytes := PackedByteArray()
@@ -212,11 +206,7 @@ func _make_music() -> AudioStreamWAV:
 			data[st * step_n + i] = s
 	return _wav(data, true)
 
-
-# ---------------------------------------------------------------- game flow
-
 func pad_h() -> float:
-	# your paddle shrinks as you age
 	return lerp(50.0, BASE_PAD, clamp(float(years) / START_YEARS, 0.0, 1.0))
 
 
@@ -368,8 +358,6 @@ func _move_player(delta: float) -> void:
 
 func _update_play(delta: float) -> void:
 	alt += delta * (10.0 + level * 5.0)
-
-	# Death AI: speed-capped, with a random aim error. Gets faster each level.
 	var spd: float = 280.0 + (START_YEARS - years) * 3.0 + level * 30.0
 	var target := H / 2
 	if vel.x > 0.0:
@@ -406,7 +394,6 @@ func _update_play(delta: float) -> void:
 			and abs(ball.y - death_y) < BASE_PAD / 2 + R:
 		_death_hit()
 
-	# Protection juice shield
 	if juice_time > 0.0 and vel.x < 0.0 and ball.x < 28.0:
 		vel.x = abs(vel.x) * 1.1
 		ball.x = 28.0
@@ -467,7 +454,7 @@ func _player_hit(ph: float) -> void:
 		play("breath")
 	else:
 		if juice_time <= 0.0:
-			years -= 1          # every return costs a year
+			years -= 1         
 		empowered = false
 		shake = 8.0
 		hitstop = 0.05
@@ -525,9 +512,6 @@ func _death_hit() -> void:
 	hitstop = 0.04
 	play("hit")
 
-
-# ---------------------------------------------------------------- FX + JUICE
-
 func burst(pos: Vector2, count: int, col: Color, spd := 500.0, life := 0.6) -> void:
 	for i in count:
 		var a := randf() * TAU
@@ -582,9 +566,6 @@ func _drink_juice() -> void:
 	show_banner("PROTECTION JUICE!")
 	play("juice")
 
-
-# ---------------------------------------------------------------- drawing
-
 func _text(s: String, y: float, size: int, col := Color("f2e9d8")) -> void:
 	draw_string(font, Vector2(0, y), s, HORIZONTAL_ALIGNMENT_CENTER, W, size, col)
 
@@ -598,21 +579,15 @@ func _draw_background() -> void:
 	for i in strips:
 		var c: Color = top_c.lerp(bot_c, float(i) / (strips - 1))
 		draw_rect(Rect2(-40, -40 + i * sh, W + 80, sh + 1.0), c)
-
-	# stars (rush past faster as you level up)
 	for s in stars:
 		var sy: float = fmod(s.y + scroll * s.d, H)
 		var tail: float = 2.0 + warp * 70.0 * s.d + (level - 1) * 1.5 * s.d
 		var a: float = (0.2 + 0.8 * sk) * s.d
 		draw_line(Vector2(s.x, sy - tail), Vector2(s.x, sy), Color(1, 1, 1, a), 1.0 + s.d * 1.5)
-
-	# Earth falls away below you
 	var ey: float = H + 900.0 + alt * 0.8
 	if ey - 1100.0 < H:
 		draw_circle(Vector2(W / 2, ey), 1140.0, Color(0.4, 0.7, 1.0, 0.18))
 		draw_circle(Vector2(W / 2, ey), 1100.0, Color("1d3b6e"))
-
-	# planet, then moon, drift down as you climb
 	var pa: float = alt - 150.0
 	if pa > 0.0:
 		_draw_ringed_planet(Vector2(W * 0.68, -220.0 + fmod(pa, 1100.0) * 1.1), 80.0)
@@ -659,29 +634,22 @@ func _draw_skull(c: Vector2, r: float, alive: bool) -> void:
 
 
 func _draw_death_full(c: Vector2, r: float) -> void:
-	# hooded robe (behind everything)
 	var robe := Color("1b1226")
 	draw_circle(c + Vector2(0, -r * 0.05), r * 1.22, robe)
 	draw_arc(c + Vector2(0, -r * 0.05), r * 1.22, 0.0, TAU, 32, Color("3b2a5a"), 3.0)
 	draw_colored_polygon(PackedVector2Array([
 		c + Vector2(-r * 1.5, r * 2.6), c + Vector2(-r * 0.7, r * 0.4),
 		c + Vector2(r * 0.7, r * 0.4), c + Vector2(r * 1.5, r * 2.6)]), robe)
-
-	# scythe
 	var hx: float = c.x + r * 1.45
 	var top: float = c.y - r * 1.5
 	draw_line(Vector2(hx, c.y + r * 2.0), Vector2(hx, top), Color("6b4a2b"), 5.0)
 	draw_arc(Vector2(hx, top + r), r, PI, PI * 1.5, 14, Color("cfd8e6"), 6.0)
-
-	# skull necklace, sits BEHIND the face
 	var nc := c + Vector2(0, r * 0.1)
 	draw_arc(nc, r * 1.05, 0.25, PI - 0.25, 24, Color("8a7a6a"), 3.0)
 	for i in START_PATIENCE:
 		var a: float = lerp(0.45, PI - 0.45, float(i) / (START_PATIENCE - 1))
 		var spos := nc + Vector2(cos(a), sin(a)) * r * 1.05
 		_draw_skull(spos, r * 0.25, i < patience)
-
-	# face on top
 	_draw_death(c, r)
 
 
@@ -715,7 +683,6 @@ func _draw_death(c: Vector2, r: float) -> void:
 func _draw_player(ph: float) -> void:
 	var sway: float = sin(t * 2.0) * 3.0
 	var px: float = PLAYER_X + sway
-	# rocket thruster
 	var fl: float = 24.0 + level * 3.0 + randf() * 12.0
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(px - 8, player_y - 10), Vector2(px - 8, player_y + 10),
@@ -743,8 +710,6 @@ func _draw() -> void:
 		if int(t * 2.0) % 2 == 0:
 			_text("CLICK TO START", 610, 32)
 		return
-
-	# speed lines
 	var sp: float = vel.length()
 	if sp > 800.0:
 		var k: float = clamp((sp - 800.0) / 700.0, 0.0, 1.0)
@@ -753,8 +718,6 @@ func _draw() -> void:
 			var ly: float = fmod(i * 173.0 + step * 59.0, H)
 			var lx: float = fmod(i * 331.0 + step * 113.0, W)
 			draw_line(Vector2(lx, ly), Vector2(lx - signf(vel.x) * (80.0 + 200.0 * k), ly), Color(1, 1, 1, 0.14 * k), 2.0)
-
-	# Death floats; face and robe bob, paddle stays true to the hitbox
 	var bob: float = sin(t * 2.2) * 8.0
 	_draw_death_full(Vector2(W - 150, death_y + bob), 48.0)
 	draw_rect(Rect2(DEATH_X - 8, death_y - BASE_PAD / 2, 16, BASE_PAD), Color("8a8a8a"))
@@ -762,7 +725,6 @@ func _draw() -> void:
 	var ph := pad_h()
 	_draw_player(ph)
 
-	# Ball (ghost curse hides it mid-flight)
 	var hidden := curse == "ghost" and ball.x > 300.0 and ball.x < 800.0
 	if not hidden:
 		for i in trail.size():
@@ -779,7 +741,6 @@ func _draw() -> void:
 			draw_circle(ball + Vector2(5, 0), R, Color(0, 1, 1, 0.6))
 		draw_circle(ball, R, bcol)
 
-	# Protection juice shield
 	if juice_time > 0.0:
 		var sa := 0.5 + 0.3 * sin(t * 20.0)
 		if juice_time < 1.5 and int(t * 10.0) % 2 == 0:
@@ -804,7 +765,6 @@ func _draw() -> void:
 		draw_string_outline(font, qp, q.txt, HORIZONTAL_ALIGNMENT_LEFT, -1, qs, 6, Color(0, 0, 0, qa))
 		draw_string(font, qp, q.txt, HORIZONTAL_ALIGNMENT_LEFT, -1, qs, Color(q.col, qa))
 
-	# HUD
 	var ycol := Color("ff3b3b") if years <= 10 else Color("f2e9d8")
 	_text("YEARS LEFT: %d" % years, 55, 38, ycol)
 	draw_string(font, Vector2(24, 36), "LEVEL %d" % level, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("ffd23f"))
@@ -817,7 +777,6 @@ func _draw() -> void:
 	if years <= 10 and state == State.PLAY and int(t * 4.0) % 2 == 0:
 		_text("LAST BREATH: CLICK / SPACE AS THE BALL HITS YOUR PADDLE", H - 20, 22, Color("ffd23f"))
 
-	# Juice bottle
 	var bx := 30.0
 	var by := H - 110.0
 	draw_rect(Rect2(bx, by, 36, 60), Color(1, 1, 1, 0.15))

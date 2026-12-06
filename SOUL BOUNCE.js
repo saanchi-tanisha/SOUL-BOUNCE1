@@ -377,15 +377,6 @@ const Engine = (function () {
 		this.rtenv = null;
 	}
 
-	/**
-	 * Load the engine from the specified base path.
-	 *
-	 * @param {string} basePath Base path of the engine to load.
-	 * @param {number=} [size=0] The file size if known.
-	 * @returns {Promise} A Promise that resolves once the engine is loaded.
-	 *
-	 * @function Engine.load
-	 */
 	Engine.load = function (basePath, size) {
 		if (loadPromise == null) {
 			loadPath = basePath;
@@ -395,31 +386,12 @@ const Engine = (function () {
 		return loadPromise;
 	};
 
-	/**
-	 * Unload the engine to free memory.
-	 *
-	 * This method will be called automatically depending on the configuration. See :js:attr:`unloadAfterInit`.
-	 *
-	 * @function Engine.unload
-	 */
 	Engine.unload = function () {
 		loadPromise = null;
 	};
 
-	/**
-	 * Safe Engine constructor, creates a new prototype for every new instance to avoid prototype pollution.
-	 * @ignore
-	 * @constructor
-	 */
 	function SafeEngine(initConfig) {
-		const proto = /** @lends Engine.prototype */ {
-			/**
-			 * Initialize the engine instance. Optionally, pass the base path to the engine to load it,
-			 * if it hasn't been loaded yet. See :js:meth:`Engine.load`.
-			 *
-			 * @param {string=} basePath Base path of the engine to load.
-			 * @return {Promise} A ``Promise`` that resolves once the engine is loaded and initialized.
-			 */
+		const proto = 
 			init: function (basePath) {
 				if (initPromise) {
 					return initPromise;

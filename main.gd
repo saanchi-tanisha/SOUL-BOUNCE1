@@ -1,68 +1,30 @@
 extends Node2D
-# =====================================================================
-# SOUL BOUNCE  -  SIMPLIFIED EDITION (Godot 4)
-#
-# THE IDEA (say this in one breath):
-#   You are a soul escaping Death. You bounce upward on your own.
-#   Land on imps to stomp them (+1 year). Touch an imp or the rising
-#   fire and you lose years. Climb 1800 km before your years run out.
-#
-# HOW THE DIFFICULTY WORKS (the key design point):
-#   * Your SPEED never changes. Bounce power, gravity and music tempo
-#     stay (almost) the same on every level.
-#   * The WORLD gets tighter instead: smaller platforms, more imps,
-#     more moving / crumbling platforms, a slightly faster fire, and
-#     years that drain a bit sooner.
-#   * Level = how high you are. Every 450 px (135 km) is one level.
-#   * One small rule per level: L2 adds moving platforms, L3 adds
-#     crumbling platforms. Nothing else changes per level.
-#   * Two big moments sit on top of that (never at the same time):
-#       SOUL FRENZY       rifts at 450, 900 and 1350 km: golden souls
-#                         rain down slowly. Catch 6 = wings + score x.
-#       DEATH'S LAST STAND  from 1500 km Death stops chasing and smashes
-#                         the screen with his hand. Every hit is warned
-#                         by a red column first, so it is a skill check,
-#                         not a speed check.
-#
-# FILE MAP (top to bottom):
-#   1 constants + variables   2 setup   3 save/load   4 audio
-#   5 game flow (start/end/level generation)   6 effects
-#   7 input   8 game logic (the main loop)   9 drawing
-#
-# ALL ASSETS ARE OPTIONAL. Put images in res://art/ and sounds in
-# res://audio/ using the names in ART_NAMES / SFX_NAMES. Missing files
-# fall back to built-in pixel drawings and synthesized sounds.
-# =====================================================================
-
-# ---- switches you may want to change --------------------------------
-const PIXEL_PERFECT := true    # true = crisp low-res look, false = smooth hi-res art
+const PIXEL_PERFECT := true   
 const SAVE_PATH := "user://soul_bounce.cfg"
 
-# ---- DIFFICULTY KNOBS (tune the whole game from here) ---------------
-const MAX_LEVEL := 12          # difficulty stops growing at this level
-const LEVEL_PX := 450.0        # one level every 450 px (= 135 km)
-const GOAL := 6000.0           # 6000 px = 1800 km. Reach it and you win
-const SHIELD_STOMPS := 5       # stomp this many imps to earn a shield
-const FRENZY_AT := [1500.0, 3000.0, 4500.0]   # px = 450, 900, 1350 km
-const FRENZY_TIME := 10.0      # seconds a frenzy lasts
-const SOUL_FULL := 6           # golden souls needed for wings + multiplier
-const LAST_STAND_PX := 5000.0  # 5000 px = 1500 km: Death's Last Stand begins
-const HAND_WARN := 1.2         # seconds the red warning shows before the hand hits
-const HAND_DAMAGE := 4         # years lost if the hand hits you
+
+const MAX_LEVEL := 12         
+const LEVEL_PX := 450.0        
+const GOAL := 6000.0           
+const SHIELD_STOMPS := 5       
+const FRENZY_AT := [1500.0, 3000.0, 4500.0]   
+const FRENZY_TIME := 10.0      
+const SOUL_FULL := 6           
+const LAST_STAND_PX := 5000.0 
+const HAND_WARN := 1.2        
+const HAND_DAMAGE := 4         
 const LEVEL_TIPS := {2: "BLUE PLATFORMS MOVE", 3: "BROWN PLATFORMS CRUMBLE"}
 
-# ---- world and physics (the game runs in a 384x216 pixel space) -----
-const W := 384.0               # screen width
-const H := 216.0               # screen height
-const GRAV := 630.0            # gravity
-const BV := 325.0              # normal bounce power (same on every level!)
-const SV := 500.0              # spring platform bounce
-const SLV := 565.0             # speed of a slam dive
-const PR := 7.0                # player radius
-const START := 60              # years you start with (and the maximum)
-const MIX := 16000             # audio sample rate
+const W := 384.0              
+const H := 216.0              
+const GRAV := 630.0        
+const BV := 325.0            
+const SV := 500.0              
+const SLV := 565.0            
+const PR := 7.0               
+const START := 60              
+const MIX := 16000             
 
-# ---- asset names (file name without extension) ----------------------
 const ART_NAMES := [
 	"player", "imp", "platform", "spring", "abyss", "bg_hell", "bg_space",
 	"death", "death_smug", "death_sweat", "death_angry",
@@ -79,7 +41,6 @@ const HATS := ["none", "halo", "horns", "crown", "cap", "shades"]
 
 enum State { TITLE, PLAY, OVER, CUSTOM }
 
-# colour palette (small on purpose: gold = good, red = danger, green = heal)
 var C_CREAM := Color("f4ecd8")
 var C_DARK := Color("120c14")
 var C_GOLD := Color("ffd23f")
@@ -91,72 +52,69 @@ var C_PURPLE := Color("b04dff")
 var state := State.TITLE
 var paused := false
 
-# ---- the player (the soul) -------------------------------------------
-var ux := W / 2          # player x (glides toward tx)
-var tx := W / 2          # target x (mouse or arrow keys)
-var py := 0.0            # player y in the world (UP IS NEGATIVE)
-var ppy := 0.0           # y one frame ago (used to detect landing)
-var vy := 0.0            # vertical speed
-var slam := false        # true while diving down after a click
-var inv := 0.0           # invincibility seconds left (after being hit)
-var sq := 0.0            # squash-and-stretch animation amount
+var ux := W / 2        
+var tx := W / 2        
+var py := 0.0            
+var ppy := 0.0           
+var vy := 0.0           
+var slam := false      
+var inv := 0.0
+var sq := 0.0           
 
-# ---- the world ---------------------------------------------------------
-var cam := -150.0        # camera y (follows the player upward)
-var best := 0.0          # highest point reached, in px (positive number)
-var abyss := 173.0       # world y of the rising fire; Death rides on it
-var top_y := 0.0         # y of the highest platform generated so far
-var last_k := "n"        # kind of the last platform (stops two crumbles in a row)
+var cam := -150.0       
+var best := 0.0        
+var abyss := 173.0      
+var top_y := 0.0      
+var last_k := "n"       
 
-# ---- progress and stats ------------------------------------------------
-var years := START       # your life. Drains over time. 0 = game over
-var yt := 0.0            # timer for the slow year drain
-var lvl := 1             # current level (from your altitude)
+
+var years := START     
+var yt := 0.0           
+var lvl := 1           
 var score := 0
-var combo := 0           # stomps in a row without touching a platform
-var bcombo := 0          # best combo this run
-var stomps := 0          # imps stomped this run
+var combo := 0          
+var bcombo := 0       
+var stomps := 0          
 var coins := 0
-var wing := 0.0          # seconds of wings left
-var shield_ready := false    # true = next hit is blocked
-var shield_count := 0        # stomps counted toward the next shield
-var play_t := 0.0        # seconds since this run began (for hints)
+var wing := 0.0      
+var shield_ready := false   
+var shield_count := 0     
+var play_t := 0.0      
 var won := false
 
-# ---- big moments (Soul Frenzy and Death's Last Stand) ---------------
-var frenzy_t := 0.0      # seconds of frenzy left (0 = no frenzy)
-var frenzy_idx := 0      # which rift opens next (index into FRENZY_AT)
-var rain_t := 0.0        # timer between falling souls
-var soul_meter := 0      # golden souls caught in this frenzy
-var mult := 1            # score multiplier (only above 1 after a frenzy reward)
-var rift := 0.0          # short golden flash when a rift opens
-var last_stand := false  # true from 1500 km on
-var hand_t := 0.0        # timer until Death's next hand
-var hands: Array = []    # active hands: {x, t (seconds since warning), hit, s}
 
-# ---- feedback / juice ----------------------------------------------------
-var shk := 0.0           # screen shake
-var fl := 0.0            # red flash after a hit
-var tt := 0.0            # global clock for animations
-var mood := "smug"       # Death's face: smug / sweat / angry
-var mt := 0.0            # how long Death keeps that mood
-var od := 0.0            # delay before "click to play again" works
-var ban := ""            # banner text
-var bt := 0.0            # banner time left
+var frenzy_t := 0.0    
+var frenzy_idx := 0  
+var rain_t := 0.0    
+var soul_meter := 0   
+var mult := 1      
+var rift := 0.0        
+var last_stand := false 
+var hand_t := 0.0       
+var hands: Array = []    
+
+var shk := 0.0        
+var fl := 0.0           
+var tt := 0.0        
+var mood := "smug"     
+var mt := 0.0           
+var od := 0.0           
+var ban := ""            
+var bt := 0.0           
 
 var best_km := 0
 var best_score := 0
 
-var plats: Array = []    # platforms
-var imps: Array = []     # enemies
-var picks: Array = []    # pickups (coins, hourglass, wings)
-var parts: Array = []    # particles
-var pops: Array = []     # floating text
-var rings: Array = []    # expanding rings
+var plats: Array = []   
+var imps: Array = []    
+var picks: Array = []  
+var parts: Array = []  
+var pops: Array = []    
+var rings: Array = []   
 var trail: Array[Vector2] = []
 var stars: Array = []
 
-var crt := false         # scanline filter (C key). Off by default: cleaner picture
+var crt := false      
 var skin_body := 0
 var skin_glow := 0
 var skin_hat := 0
@@ -168,11 +126,6 @@ var music: AudioStreamPlayer
 var music_on := true
 var custom_music := false
 var mbuf := PackedFloat32Array()
-
-
-# ====================================================================
-#  SETUP
-# ====================================================================
 
 func _ready() -> void:
 	if PIXEL_PERFECT:
@@ -204,12 +157,6 @@ func _ready() -> void:
 	_load_save()
 	_setup_audio()
 
-
-# ====================================================================
-#  SAVE / LOAD  (best score and your look are kept between sessions)
-# ====================================================================
-
-
 func _load_save() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(SAVE_PATH) != OK:
@@ -231,12 +178,9 @@ func _save() -> void:
 	cf.save(SAVE_PATH)
 
 
-# ====================================================================
-#  AUDIO  (your files first, built-in synth as fallback)
-# ====================================================================
 
 func _setup_audio() -> void:
-	# every sound effect is generated from simple waves (no files needed)
+
 	var gen := {
 		"bounce": _wav(_tone(260.0, 520.0, 0.1, 1, 0.5)),
 		"stomp": _wav(_tone(320.0, 90.0, 0.12, 0, 0.5)),
@@ -289,8 +233,6 @@ func snd(n: String) -> void:
 		if p.stream != null:
 			p.play()
 
-
-# ---- low-level sound synthesis (unchanged from your version) --------
 
 
 func _wav(data: PackedFloat32Array, looped := false) -> AudioStreamWAV:
@@ -362,7 +304,6 @@ func _mf(n: float) -> float:
 	return 440.0 * pow(2.0, (n - 69.0) / 12.0)
 
 
-# adds one note into the music buffer (kind: 0 square, 1 sine, 3 triangle, 4 hi-hat noise)
 func _put(start: int, f0: float, f1: float, dur: float, kind: int, vol: float) -> void:
 	var n := int(dur * MIX)
 	var size := mbuf.size()
@@ -385,8 +326,6 @@ func _put(start: int, f0: float, f1: float, dur: float, kind: int, vol: float) -
 				prev = r
 		mbuf[(start + i) % size] += s * vol * (1.0 - k)
 
-
-# same chiptune pattern as the HTML version (bass, arpeggio, lead, kick, snare, hats)
 func _make_music() -> AudioStreamWAV:
 	var step_n := int(0.125 * MIX)
 	mbuf = PackedFloat32Array()
@@ -422,21 +361,14 @@ func _make_music() -> AudioStreamWAV:
 func _update_music_tempo(dt: float) -> void:
 	if custom_music or not music.playing:
 		return
-	# barely changes: 1.00 at level 1 -> 1.10 at the top level
 	var target: float = 1.0 + 0.1 * _diff(lvl)
 	music.pitch_scale = lerpf(music.pitch_scale, target, minf(1.0, dt * 3.0))
 
 
-# ====================================================================
-#  GAME FLOW
-# ====================================================================
 
 func _km() -> int:
 	return int(floorf(best * 0.3))
 
-
-# difficulty as a number: 0.0 at level 1 -> 1.0 at MAX_LEVEL.
-# Everything that gets harder uses lerpf(easy_value, hard_value, _diff(level)).
 func _diff(l: int) -> float:
 	return float(l - 1) / float(MAX_LEVEL - 1)
 
@@ -519,20 +451,15 @@ func _end(win: bool) -> void:
 		_save()
 	snd("win" if win else "lose")
 
-
-# Builds the tower. Called every frame: it adds platforms above the
-# screen until there are enough, and removes ones far below.
-# Each new platform's difficulty comes from ITS OWN altitude (gl).
 func _fill() -> void:
 	while top_y > cam - 100.0:
 		var gl: int = mini(1 + int(-top_y / LEVEL_PX), MAX_LEVEL)
 		var d: float = _diff(gl)
-		# gap to the previous platform. Max 66 px, always below the jump height (~84 px)
 		top_y -= randf_range(lerpf(30.0, 38.0, d), lerpf(46.0, 66.0, d))
-		# platforms shrink with level
+	
 		var w: float = randf_range(lerpf(44.0, 28.0, d), lerpf(58.0, 40.0, d))
 		var X: float = randf_range(10.0, W - 10.0 - w)
-		# kinds: n normal, m moving (level 2+), f crumbling (level 3+), s spring
+	
 		var kind := "n"
 		var r := randf()
 		var m_chance: float = lerpf(0.10, 0.22, d) if gl >= 2 else 0.0
@@ -548,7 +475,6 @@ func _fill() -> void:
 		if kind == "m":
 			vx = randf_range(lerpf(24.0, 32.0, d), lerpf(34.0, 44.0, d)) * (1.0 if randf() < 0.5 else -1.0)
 		plats.append({"x": X, "y": top_y, "w": w, "k": kind, "a": true, "vx": vx})
-		# an imp patrols some platforms (more of them at higher levels, but not faster)
 		if kind != "f" and randf() < lerpf(0.12, 0.38, d):
 			var sp: float = randf_range(lerpf(22.0, 32.0, d), lerpf(30.0, 44.0, d))
 			imps.append({"x": X + w / 2.0, "y": top_y - 17.0,
@@ -566,8 +492,6 @@ func _fill() -> void:
 func _add_pick(kind: String, X: float, Y: float, fy := 0.0) -> void:
 	picks.append({"k": kind, "x": X, "y": Y, "a": true, "ph": randf() * 6.0, "fy": fy})
 
-
-# puts a pickup above a platform: 3 coins in an arc, sometimes an hourglass or wings
 func _spawn(X: float, w: float, y: float) -> void:
 	if randf() > 0.6:
 		return
@@ -583,10 +507,6 @@ func _spawn(X: float, w: float, y: float) -> void:
 			var oy: float = (1 - absi(i - 1)) * 8.0
 			_add_pick("coin", clampf(cx + ox, 14.0, W - 14.0), y - 28.0 - oy)
 
-
-# ====================================================================
-#  FX  (small bursts, rings and floating text - kept light on purpose)
-# ====================================================================
 
 
 func burst(X: float, Y: float, n: int, c: Color, sp := 167.0, l := 0.6) -> void:
@@ -627,10 +547,6 @@ func _fx(dt: float) -> void:
 	pops = pops.filter(func(q): return q.l > 0.0)
 	bt = maxf(0.0, bt - dt)
 
-
-# ====================================================================
-#  INPUT   (mouse / arrows = steer, click or SPACE = slam)
-# ====================================================================
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
@@ -683,8 +599,6 @@ func _key(code: int) -> void:
 			skin_hat = (skin_hat + 1) % HATS.size()
 			_save()
 
-
-# click / SPACE does a different thing on each screen
 func _press() -> void:
 	if state == State.TITLE:
 		_start()
@@ -695,8 +609,6 @@ func _press() -> void:
 		if od <= 0.0:
 			_start()
 
-
-# dive straight down: kills imps you touch and gives a bigger bounce on landing
 func _do_slam() -> void:
 	if slam or vy < -83.0 or wing > 0.0:
 		return
@@ -704,10 +616,6 @@ func _do_slam() -> void:
 	vy = SLV
 	snd("slam")
 
-
-# ====================================================================
-#  GAME LOGIC  (_process runs every frame, _tick is one step of play)
-# ====================================================================
 
 func _process(delta: float) -> void:
 	var dt: float = minf(delta, 1.0 / 30.0)
@@ -732,7 +640,6 @@ func _process(delta: float) -> void:
 func _tick(dt: float) -> void:
 	play_t += dt
 
-	# --- steering: mouse sets tx, arrow keys / A D push it
 	var kb := 0.0
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
 		kb += 1.0
@@ -743,10 +650,9 @@ func _tick(dt: float) -> void:
 	tx = clampf(tx, PR, W - PR)
 	ux += (tx - ux) * (1.0 - exp(-22.0 * dt))
 	if mt <= 0.0:
-		# Death sweats while you hold a shield, otherwise he smirks
+	
 		mood = "angry" if last_stand else ("sweat" if shield_ready else "smug")
 
-	# --- time drains your life: 1 year every 3 s (2.2 s at the top level)
 	yt += dt
 	var drain: float = lerpf(3.0, 2.2, _diff(lvl))
 	if yt >= drain:
@@ -757,19 +663,17 @@ func _tick(dt: float) -> void:
 			_end(false)
 			return
 
-	# --- blue platforms slide left and right
 	for p in plats:
 		if p.k == "m":
 			p.x += p.vx * dt
 			if p.x < 7.0 or p.x + p.w > W - 7.0:
 				p.vx = -p.vx
 
-	# --- physics
 	ppy = py
 	vy = minf(vy + GRAV * dt, 767.0)
 	if wing > 0.0:
 		wing = maxf(0.0, wing - dt)
-		vy = minf(vy, -210.0)          # wings = steady flight upward
+		vy = minf(vy, -210.0)          
 		inv = maxf(inv, 0.1)
 		slam = false
 	py += vy * dt
@@ -778,7 +682,6 @@ func _tick(dt: float) -> void:
 	if trail.size() > 8:
 		trail.pop_front()
 
-	# --- landing: only while falling, and only if we crossed a platform's top this frame
 	if vy > 0.0:
 		for p in plats:
 			if not p.a:
@@ -787,7 +690,6 @@ func _tick(dt: float) -> void:
 				_land(p)
 				break
 
-	# --- imps: stomp from above = kill, any other touch = hurt
 	for im in imps:
 		if not im.a:
 			continue
@@ -806,17 +708,15 @@ func _tick(dt: float) -> void:
 	if state != State.PLAY:
 		return
 
-	# --- pickups
 	for k in picks:
 		if not k.a:
 			continue
 		if k.fy != 0.0:
-			k.y += k.fy * dt           # golden souls drift downward
+			k.y += k.fy * dt           
 		var d2: float = Vector2(ux - k.x, py - k.y).length()
 		if d2 < PR + (10.0 if k.k == "soul" else 8.0):
 			_collect(k)
 
-	# --- the rising fire (and Death). Speed depends on level but stays gentle.
 	abyss -= lerpf(7.0, 24.0, _diff(lvl)) * dt
 	abyss = minf(abyss, cam + H + 20.0)
 	if py + PR > abyss:
@@ -824,23 +724,20 @@ func _tick(dt: float) -> void:
 		if state != State.PLAY:
 			return
 
-	# --- camera follows you up (never down)
 	if py - cam < 87.0:
 		cam = py - 87.0
 	_fill()
 	_check_level()
 	_tick_events(dt)
 
-	# --- reached the top = you win
 	if best >= GOAL:
 		score += 3000
 		_end(true)
 
 
-# ---------------------------------------------------------------- big moments
+
 
 func _tick_events(dt: float) -> void:
-	# Soul Frenzy: a rift opens at 450, 900 and 1350 km
 	if frenzy_t > 0.0:
 		frenzy_t -= dt
 		rain_t -= dt
@@ -851,7 +748,6 @@ func _tick_events(dt: float) -> void:
 			_end_frenzy()
 	elif not last_stand and frenzy_idx < FRENZY_AT.size() and best >= FRENZY_AT[frenzy_idx]:
 		_start_frenzy()
-	# Death's Last Stand: starts once, never during a frenzy
 	if not last_stand and frenzy_t <= 0.0 and best >= LAST_STAND_PX:
 		last_stand = true
 		hand_t = 2.5
@@ -886,8 +782,6 @@ func _end_frenzy() -> void:
 			k.a = false
 	banner("THE RIFT CLOSES")
 
-
-# one golden soul falls from above. At most 6 on screen at once.
 func _spawn_soul() -> void:
 	var count := 0
 	for k in picks:
@@ -898,8 +792,6 @@ func _spawn_soul() -> void:
 	_add_pick("soul", randf_range(20.0, W - 20.0), cam - 14.0, randf_range(45.0, 65.0))
 
 
-# Death's hand: a red column warns for HAND_WARN seconds, then it slams down.
-# One hand at a time until 1650 km, then two columns at once.
 func _tick_hands(dt: float) -> void:
 	hand_t -= dt
 	if hand_t <= 0.0:
@@ -919,8 +811,6 @@ func _tick_hands(dt: float) -> void:
 				_hurt(HAND_DAMAGE, false)
 	hands = hands.filter(func(q): return q.t < HAND_WARN + 0.4)
 
-
-# you touched a platform: bounce!
 func _land(p: Dictionary) -> void:
 	py = p.y - PR
 	var v: float = BV
@@ -930,7 +820,6 @@ func _land(p: Dictionary) -> void:
 		v = SV
 		pop("BOING!", X - 14.0, Y - 14.0, C_GREEN)
 	if slam:
-		# slam landing: bigger bounce + a shockwave that kills nearby imps
 		v *= 1.15
 		shk = 3.0
 		ring(X, Y, C_GOLD, 80.0)
@@ -940,7 +829,7 @@ func _land(p: Dictionary) -> void:
 				_kill(im)
 		slam = false
 	if p.k == "f":
-		p.a = false                    # brown platforms crumble after one bounce
+		p.a = false                   
 		burst(X, Y, 10, Color("b08a60"), 110.0)
 	vy = -v
 	combo = 0
@@ -950,8 +839,6 @@ func _land(p: Dictionary) -> void:
 	ring(X, Y, C_CREAM, 24.0)
 	snd("bounce")
 
-
-# an imp died (stomp, slam, wings)
 func _kill(im: Dictionary) -> void:
 	im.a = false
 	combo += 1
@@ -970,7 +857,6 @@ func _kill(im: Dictionary) -> void:
 	mt = 1.0
 	shk = maxf(shk, 2.0)
 	snd("stomp")
-	# every 5 stomps earns a shield (blocks the next hit, automatically)
 	if not shield_ready:
 		shield_count += 1
 		if shield_count >= SHIELD_STOMPS:
@@ -980,12 +866,11 @@ func _kill(im: Dictionary) -> void:
 			snd("juice")
 
 
-# you got hurt. n = years lost. from_a = true when it was the fire
 func _hurt(n: int, from_a: bool) -> void:
 	var X: float = ux
 	var Y: float = py - cam
 	if shield_ready:
-		# the shield absorbs the hit and is used up
+	
 		shield_ready = false
 		vy = -380.0
 		inv = 1.0
@@ -1039,7 +924,6 @@ func _collect(k: Dictionary) -> void:
 		if frenzy_t > 0.0:
 			soul_meter += 1
 			if soul_meter >= SOUL_FULL:
-				# meter full: golden wings, +2 years, higher score multiplier
 				soul_meter = 0
 				mult = mini(mult + 1, 3)
 				wing = maxf(wing, 2.5)
@@ -1060,8 +944,6 @@ func _collect(k: Dictionary) -> void:
 		snd("pickup")
 	burst(X, Y, 8, Color.WHITE, 110.0, 0.4)
 
-
-# level = how high you have been. Each new level gives +3 years.
 func _check_level() -> void:
 	var n: int = mini(1 + int(best / LEVEL_PX), MAX_LEVEL)
 	if n <= lvl:
@@ -1077,12 +959,6 @@ func _check_level() -> void:
 	ring(W / 2, H / 2, C_CYAN, 160.0)
 	burst(W / 2, H / 2, 24, C_CYAN, 200.0, 0.8)
 	snd("levelup")
-
-
-# ====================================================================
-#  DRAWING HELPERS  (rectangles, discs, rings, text - unchanged)
-# ====================================================================
-
 
 func rc(x: float, y: float, w: float, h: float, c: Color) -> void:
 	draw_rect(Rect2(roundf(x), roundf(y), roundf(w), roundf(h)), c)
@@ -1109,8 +985,6 @@ func ring_pts(cx: float, cy: float, q: float, c: Color, n := 28) -> void:
 		var a: float = float(i) / n * TAU
 		rc(cx + cos(a) * q, cy + sin(a) * q, 2.0, 2.0, c)
 
-
-# text with a 1px shadow. al: 0 left, 1 center, 2 right
 func txt(s: String, X: float, Y: float, sz: int, c: Color, al := 0) -> void:
 	var asc: float = font.get_ascent(sz)
 	var p := Vector2(roundf(X), roundf(Y) + roundf(asc))
@@ -1136,10 +1010,6 @@ func _tex(tname: String, r: Rect2, mod := Color.WHITE) -> bool:
 	return true
 
 
-# ====================================================================
-#  BACKGROUND  (one calm change only: hell -> space as you climb)
-# ====================================================================
-
 func _draw_bg() -> void:
 	var sk: float = clampf(best / 3600.0, 0.0, 1.0)   # 0 = hell, 1 = space
 	var ta := Color8(58, 10, 20).lerp(Color8(2, 1, 10), sk)
@@ -1153,7 +1023,6 @@ func _draw_bg() -> void:
 	if textures.has("bg_space"):
 		_tex("bg_space", Rect2(0, 0, W, H), Color(1, 1, 1, sk))
 
-	# embers in hell, stars in space (slow, never stretched)
 	for s in stars:
 		var sy: float = fposmod(s.y - tt * 12.0 * s.d * (1.0 - sk) - cam * 0.12 * s.d, H)
 		var al: float = (0.25 + 0.75 * s.d) * ((1.0 - sk) if sk < 0.5 else sk)
@@ -1161,7 +1030,7 @@ func _draw_bg() -> void:
 		var sw: float = 2.0 if s.d > 0.7 else 1.0
 		rc(s.x, sy, sw, 1.0 + (1.0 if s.d > 0.7 else 0.0), Color(scol, al))
 
-	# hell skyline: only visible at the very start, scrolls away as you leave
+
 	var alt: float = -cam - 150.0
 	var by: float = H - 14.0 + alt * 0.25
 	if by < H + 40.0 and sk < 1.0:
@@ -1169,17 +1038,11 @@ func _draw_bg() -> void:
 		for i in range(0, int(W), 4):
 			var h: float = 14.0 + 9.0 * sin((i + alt * 0.1) * 0.06) + 6.0 * sin(i * 0.17)
 			rc(i, by - h, 4, h + 40.0, sil)
-
-	# frenzy = soft golden tint (the only background change). Wings = faint cyan.
 	if frenzy_t > 0.0:
 		rc(0, 0, W, H, Color(1.0, 0.85, 0.3, 0.07))
 	if wing > 0.0:
 		rc(0, 0, W, H, Color(0.4, 0.8, 1.0, 0.08))
 
-
-# ====================================================================
-#  CHARACTERS AND OBJECTS
-# ====================================================================
 
 
 func _draw_skull(X: float, Y: float, q: float, alive: bool) -> void:
@@ -1199,7 +1062,6 @@ func _draw_death(cx: float, cy: float, r: float) -> void:
 		rc(cx + r * 1.45, cy - r * 1.5, 2, r * 3.4, Color("6b4a2b"))
 		for i in 11:
 			rc(cx + r * 1.45 - i * 2.2, cy - r * 1.5 + i * i * 0.12, 3, 2, Color("cfd8e6"))
-	# skull necklace BEHIND the face = your remaining life
 	var lv: int = ceili(float(years) / 12.0)
 	for i in 5:
 		var a: float = 0.45 + (3.14 - 0.9) * i / 4.0
@@ -1241,7 +1103,6 @@ func _draw_abyss() -> void:
 	var ay: float = abyss - cam
 	if ay > H + 90.0:
 		return
-	# Death floats on the fire; his necklace of skulls = your years left
 	_draw_death(W / 2 + sin(tt * 0.7) * 73.0, ay - 3.0 + sin(tt * 2.0) * 3.0, 33.0)
 	if textures.has("abyss"):
 		_tex("abyss", Rect2(0, ay - 8.0, W, maxf(H - ay + 68.0, 12.0)))
@@ -1310,7 +1171,6 @@ func _draw_imp(im: Dictionary) -> void:
 	var X: float = im.x
 	if _tex("imp", Rect2(X - 12.0, y - 14.0, 24.0, 24.0)):
 		return
-	# built-in imp: purple body, little horns, yellow eyes
 	var hc2 := Color("5a1a9a")
 	rc(X - 8, y - 10, 3, 6, hc2)
 	rc(X + 5, y - 10, 3, 6, hc2)
@@ -1321,8 +1181,6 @@ func _draw_imp(im: Dictionary) -> void:
 	rc(X + 1, y - 3, 3, 3, Color("ffe14d"))
 	rc(X - 3, y + 3, 6, 2, C_DARK)
 
-
-# pickups: coin (gold), hourglass (green, +4 years), wings (cyan, short flight)
 func _draw_pick(k: Dictionary) -> void:
 	var y: float = k.y - cam + sin(tt * 4.0 + k.ph) * 2.0
 	if y < -20.0 or y > H + 20.0:
@@ -1389,8 +1247,6 @@ func _draw_acc(X: float, Y: float, ry: float) -> void:
 		rc(X - 5, Y - 2, 3, 1, C_CYAN)
 		rc(X + 2, Y - 2, 3, 1, C_CYAN)
 
-
-# the soul itself (also used by the customize preview)
 func _draw_me(X: float, Y: float, rx: float, ry: float) -> void:
 	var bs: String = BODY_COLS[skin_body]
 	var gs: String = GLOW_COLS[skin_glow]
@@ -1414,14 +1270,12 @@ func _draw_player() -> void:
 	var sy: float = py - cam
 	var n := trail.size()
 	var gs: String = GLOW_COLS[skin_glow]
-	# short soft trail in your glow colour
 	for i in n:
 		var tp: Vector2 = trail[i]
 		var rad: float = PR * float(i) / n * 0.8
 		var tc := Color(gs)
 		tc.a = 0.25
 		disc(tp.x, tp.y - cam, rad, tc)
-	# flicker while invincible
 	if inv > 0.0 and wing <= 0.0 and int(tt * 20.0) % 2 == 0:
 		return
 	var s: float = clampf(absf(vy) / 770.0, 0.0, 0.3)
@@ -1430,23 +1284,17 @@ func _draw_player() -> void:
 	var X: float = ux
 	if slam:
 		rc(X - 1, sy - PR - 24.0, 2, 22, C_GOLD)
-	# wings blink during their last 0.8 s = a warning that flight ends
 	if wing > 0.0 and (wing > 0.8 or int(tt * 10.0) % 2 == 0):
 		var f: float = sin(tt * 18.0) * 3.0
 		var wc := Color("d8f2ff")
 		for d in [-1, 1]:
 			for i in 10:
 				rc(X + d * (PR + i * 1.4) - 1, sy - i * 0.8 + f * i / 10.0, 2, 3 + i * 0.5, wc)
-	# shield = a green bubble around you
 	if shield_ready:
 		disc(X, sy, 12.0, Color(C_GREEN, 0.15))
 		ring_pts(X, sy, 12.0 + sin(tt * 5.0), Color(C_GREEN, 0.9), 24)
 	_draw_me(X, sy, rx, ry)
 
-
-# ====================================================================
-#  SCREENS
-# ====================================================================
 
 func _draw() -> void:
 	var o := Vector2.ZERO
@@ -1464,8 +1312,6 @@ func _draw() -> void:
 	if crt:
 		_draw_crt()
 
-
-# the whole game explained in 4 lines
 func _draw_title() -> void:
 	_draw_death(W / 2, 62.0, 17.0)
 	txt("SOUL BOUNCE", W / 2, 4, 24, C_RED, 1)
@@ -1496,8 +1342,6 @@ func _draw_custom() -> void:
 	txt("OWN FACE: PUT player.png IN res://art", W / 2, 170, 8, C_CYAN, 1)
 	txt("TAB OR ESC: BACK", W / 2, 190, 8, C_GOLD, 1)
 
-
-# the golden crack that flashes for one second when a rift opens
 func _draw_rift() -> void:
 	if rift <= 0.0:
 		return
@@ -1507,8 +1351,6 @@ func _draw_rift() -> void:
 		var nx: float = W / 2 + sin(i * 2.7 + 1.3) * 26.0
 		rc(nx - 1.0, i * 16.0, 2.0, 17.0, Color(1, 1, 1, a))
 
-
-# Death's hand: red warning column first, then a bone-coloured slam
 func _draw_hands() -> void:
 	for h in hands:
 		var X: float = h.x
@@ -1527,7 +1369,6 @@ func _draw_hands() -> void:
 
 
 func _draw_game() -> void:
-	# draw order = back to front
 	_draw_abyss()
 	for p in plats:
 		_draw_plat(p)
@@ -1579,8 +1420,6 @@ func _draw_game() -> void:
 		if od <= 0.0 and int(tt * 2.0) % 2 == 0:
 			txt("CLICK TO PLAY AGAIN", W / 2, 160, 8, Color.WHITE, 1)
 
-
-# A short tip at the bottom, only while it is useful
 func _hint() -> String:
 	if frenzy_t > FRENZY_TIME - 4.0:
 		return "CATCH THE FALLING GOLDEN SOULS!"
@@ -1595,13 +1434,11 @@ func _hint() -> String:
 
 
 func _draw_hud() -> void:
-	# top centre: your life
 	var yc: Color = C_RED if years <= 10 else C_CREAM
 	txt("YEARS LEFT", W / 2, 3, 8, yc, 1)
 	txt(str(years), W / 2, 13, 16, yc, 1)
 	txt("SCORE %d" % score, W - 6, 4, 8, C_GOLD, 2)
 
-	# left column: level, progress to next level, altitude, coins
 	txt("LEVEL %d/%d" % [lvl, MAX_LEVEL], 6, 4, 8, C_GOLD)
 	var pr: float = 1.0 if lvl >= MAX_LEVEL else fmod(best, LEVEL_PX) / LEVEL_PX
 	rc(6, 15, 56, 3, Color("3a2a50"))
@@ -1611,7 +1448,6 @@ func _draw_hud() -> void:
 	if wing > 0.0:
 		txt("WINGS %.1f" % wing, 6, 44, 8, C_CYAN)
 	if frenzy_t > 0.0:
-		# top centre: time left (gold bar) and souls caught (cyan bar)
 		txt("SOUL FRENZY   SCORE x%d" % mult, W / 2, 33, 8, C_GOLD, 1)
 		rc(W / 2 - 50, 43, 100, 3, Color("3a2a50"))
 		rc(W / 2 - 50, 43, 100.0 * frenzy_t / FRENZY_TIME, 3, C_GOLD)
@@ -1620,7 +1456,6 @@ func _draw_hud() -> void:
 	if last_stand:
 		txt("DEATH'S LAST STAND", W - 6, 14, 8, C_RED, 2)
 
-	# right edge: climb meter. white = you, red = Death, gold = the top
 	var mx := W - 10.0
 	var m0 := 40.0
 	var m1 := H - 20.0
@@ -1629,7 +1464,6 @@ func _draw_hud() -> void:
 	disc(mx, m1 + (m0 - m1) * clampf(best / GOAL, 0.0, 1.0), 3, Color("e8f6ff"))
 	disc(mx, m1 + (m0 - m1) * clampf(-abyss / GOAL, 0.0, 1.0), 3, C_RED)
 
-	# bottom left: shield. 5 pips fill up as you stomp imps
 	var sy0 := H - 26.0
 	if shield_ready:
 		var sc: Color = Color.WHITE if int(tt * 6.0) % 2 == 1 else C_GREEN
@@ -1640,7 +1474,6 @@ func _draw_hud() -> void:
 		var on: bool = shield_ready or i < shield_count
 		rc(6 + i * 9, sy0 + 11.0, 7, 5, C_GREEN if on else Color("3a2a50"))
 
-	# banner (level-ups, shield ready...) and the helper hint
 	if bt > 0.0:
 		txt(ban, W / 2, 58, 8, Color(1.0, 0.95, 0.63, clampf(bt / 0.4, 0.0, 1.0)), 1)
 	if state == State.PLAY:

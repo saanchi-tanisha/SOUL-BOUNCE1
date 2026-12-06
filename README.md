@@ -64,7 +64,7 @@ The run is 1800 km long and split into zones: **Hell, Bone Winds, Meteor Field, 
 - **Every sound effect and the music loop are generated in code too**, so the game has no audio files to load and the project stays small.
 - Best distance, best score and your soul's look are saved between runs.
 
-## Running it
+## How you can run it locally
 
 1. Install **Godot 4.x**.
 2. Create a new project, add a **Node2D** scene named `Main`, and attach `main.gd` to it.
@@ -72,7 +72,7 @@ The run is 1800 km long and split into zones: **Hell, Bone Winds, Meteor Field, 
 
 For the web build, go to Project > Export > Web, export as `index.html`, zip the contents, and upload to itch.io as an HTML5 game.
 
-## Things that fought back
+## Problems faced
 
 **It started as Pong.** My first prototype was Pong against the Grim Reaper, where the ball was your life. It worked, but when I looked at it next to what other people would probably make, I reformulated the whole idea into one revolving around grim reaper and bouncing back. I scrapped the core and kept the parts I liked: the years of life, the skull necklace, Death himself. 
 
